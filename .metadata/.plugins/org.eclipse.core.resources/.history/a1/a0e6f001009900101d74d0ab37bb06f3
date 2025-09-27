@@ -1,0 +1,125 @@
+package com.sathya.rest.service;
+
+import java.util.List;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.repository.CrudRepository;
+import org.springframework.stereotype.Service;
+
+import com.sathya.rest.Model.Employee;
+import com.sathya.rest.repository.EmployeeRepository;
+
+@Service
+public class EmployeeService {
+	
+     @Autowired
+     EmployeeRespository employeeRepository;
+	 private CrudRepository<Employee, Long> employeeRespository;
+     
+    public Employee saved(Employee employee) {
+
+    	//1 name normalization (first letter uppercase rest lowercase)
+    	String name = employee.getName();
+    	if(name != null && !name.trim().isEmpty()) {
+    		name = name.trim();
+    		name = name.substring(0,1).toUpperCase()+ name.substring(1).toLowerCase();
+    		employee.setName(name);
+    	}
+    	else {
+    		throw new RuntimeException("Name cannot be null or empty");
+    		
+    	}
+      // 1. Department validation + normalization
+            String dept = employee.getDept();
+            if (dept != null && !dept.trim().isEmpty()) {
+              dept = dept.trim();
+
+            if (dept.equalsIgnoreCase("HR")) {
+                dept = "HR";
+            } 
+            else if (dept.equalsIgnoreCase("Developer")) {
+                dept = "Developer";
+            } else if (dept.equalsIgnoreCase("Tester")) {
+                dept = "Tester";
+            } else {
+                throw new RuntimeException("Department is not valid. Allowed: HR, Developer, Tester");
+            }
+            employee.setDept(dept);
+            } else {
+              throw new RuntimeException("Department cannot be null or empty");
+             }
+
+          // 2. Salary rules
+          double salary = employee.getSalary();
+
+        // Bonus if salary > 30000 (10%)
+          if (salary > 30000) {
+            salary = salary + (salary * 0.10);
+        }
+          
+        // PF deduction 5%
+        salary = salary - (salary * 0.05);
+
+        // Tax deduction 30%
+        salary = salary - (salary * 0.30);
+
+        employee.setSalary(salary);
+
+        // 3. Gender normalization
+        String gender = employee.getGender();
+        if (gender != null && !gender.trim().isEmpty()) {
+            gender = gender.trim();
+            if (gender.equalsIgnoreCase("Male") || gender.equalsIgnoreCase("M")) {
+                employee.setGender("M");
+            } else if (gender.equalsIgnoreCase("Female") || gender.equalsIgnoreCase("F")) {
+            	employee.setGender("F");
+            }
+           else {
+                throw new RuntimeException("Gender is not valid. Allowed: Male/Female or M/F");
+          } 
+    }   else {
+            throw new RuntimeException("Gender cannot be null or empty");
+        }
+
+        // Save to repository and return
+        return employeeRepository.save(employee);
+    }
+
+	public List<Employee> getAll() {
+		List<Employee> employee =employeeRespository.findAll();
+		return employee;
+	}
+	//Get Element by Id
+	public Employee getEmpbyId(Long id) {
+		Optional<Employee> optEmployee = employeeRespository.findById(id);
+		return optEmployee.orElseThrow(() -> new RuntimeException("Employee with"+id+"not found"));
+	}
+	//Delete element by id
+	public void deleteById(Long id) {
+		
+		if(employeeRepository.existsById(id)) {
+			employeeRepository.deleteById(id);
+		}
+		else {
+			throw new RuntimeException("not Found");
+			
+		}
+	}
+	
+	public Employee updateById(Long id, Employee updatedEmployeeDetails) {
+		//find the employee by id
+		Optional <Employee> optionalEmployee = employeeRespository.findById(id);
+		
+		//update the exsiting employee with updateemployeeDetails
+		Employee existingEmployee = optionalEmployee.orElseThrow(()-> new RuntimeException("Employee Not Found With id "+id));
+		Employee updateEmployeeDetails;
+		existingEmployee.setName(updateEmployeeDetails.getName());
+		existingEmployee.setSalary(updateEmployeeDetails.getSalary());
+		existingEmployee.setDept(updateEmployeeDetails.getDept());
+		existingEmployee.setGender(updateEmployeeDetails.getGender());
+		
+		//save the details
+		return employeeRepository.save(existingEmployee);
+	}
+}
+

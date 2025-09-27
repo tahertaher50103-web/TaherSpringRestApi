@@ -1,0 +1,83 @@
+package com.sathya.rest.service;
+
+import java.util.List;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+
+import com.sathya.rest.Model.Employee;
+import com.sathya.rest.repository.EmployeeRepository;
+
+@Service
+public class EmployeeService {
+
+    private final EmployeeRepository employeeRepository;
+
+    // Constructor injection
+    @Autowired
+    public EmployeeService(EmployeeRepository employeeRepository) {
+        this.employeeRepository = employeeRepository;
+    }
+
+    public Employee saveEmployeeData(Employee employeeModel) {
+
+        // 1. Department validation + normalization
+        String dept = employeeModel.getDept();
+        if (dept != null && !dept.trim().isEmpty()) {
+            dept = dept.trim();
+
+            if (dept.equalsIgnoreCase("HR")) {
+                dept = "HR";
+            } else if (dept.equalsIgnoreCase("Developer")) {
+                dept = "Developer";
+            } else if (dept.equalsIgnoreCase("Tester")) {
+                dept = "Tester";
+            } else {
+                throw new RuntimeException("Department is not valid. Allowed: HR, Developer, Tester");
+            }
+            employeeModel.setDept(dept);
+        } else {
+            throw new RuntimeException("Department cannot be null or empty");
+        }
+
+        // 2. Salary rules
+        double salary = employeeModel.getSalary();
+
+        // Bonus if salary > 30000 (10%)
+        if (salary > 30000) {
+            salary = salary + (salary * 0.10);
+        }
+
+        // PF deduction 5%
+        salary = salary - (salary * 0.05);
+
+        // Tax deduction 30%
+        salary = salary - (salary * 0.30);
+
+        employeeModel.setSalary(salary);
+
+        // 3. Gender normalization
+        String gender = employeeModel.getGender();
+        if (gender != null && !gender.trim().isEmpty()) {
+            gender = gender.trim();
+            if (gender.equalsIgnoreCase("Male") || gender.equalsIgnoreCase("M")) {
+                employeeModel.setGender(gender);
+            } else if (gender.equalsIgnoreCase("Female") || gender.equalsIgnoreCase("F")) {
+                employeeModel.setGender(gender);
+            } else {
+                throw new RuntimeException("Gender is not valid. Allowed: Male/Female or M/F");
+            }
+        } else {
+            throw new RuntimeException("Gender cannot be null or empty");
+        }
+
+        // Save to repository and return
+        return employeeRepository.save(employeeModel);
+    }
+
+	public List<Employee> getAllEmployee() {
+		List<Employee> employeeModels = employeeRepository.findAll();
+		return employeeModels;
+	}
+}
+
